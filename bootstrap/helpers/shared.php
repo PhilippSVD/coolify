@@ -3205,6 +3205,7 @@ function newParser(Application|Service $resource, int $pull_request_id = 0, ?int
             return $app->isLogDrainEnabled();
         });
     }
+    $serviceEnvironments = collect([]);
 
     // Parse the rest of the services
     foreach ($services as $serviceName => $service) {
@@ -3895,12 +3896,27 @@ function newParser(Application|Service $resource, int $pull_request_id = 0, ?int
         if ($depends_on->count() > 0) {
             $payload['depends_on'] = $depends_on;
         }
+        $rawServiceName = $serviceName;
         if ($isApplication && $isPullRequest) {
             $serviceName = "{$serviceName}-pr-{$pullRequestId}";
         }
-
+        // generate SERVICE_NAME for dockercompose
+        if ($isApplication && $resource->build_pack === "dockercompose") {
+            $composeRawServiceName[$rawServiceName] = $serviceName;
+            $serviceEnvironments->put('SERVICE_NAME_' . str($rawServiceName)->upper(), $serviceName);
+        }
         $parsedServices->put($serviceName, $payload);
     }
+
+    // add SERVICE_NAME to dockercompose
+    if ($isApplication && $resource->build_pack === "dockercompose" && $serviceEnvironments->count() > 0) {
+        foreach ($services as $serviceName => $_) {
+            $servicePayload = $parsedServices->get($composeRawServiceName[$serviceName]);
+            $servicePayload['environment']=$servicePayload['environment']->merge($serviceEnvironments);
+            $parsedServices->put($composeRawServiceName[$serviceName], $servicePayload);
+        }
+    }
+
     $topLevel->put('services', $parsedServices);
 
     $customOrder = ['services', 'volumes', 'networks', 'configs', 'secrets'];
