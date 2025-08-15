@@ -6,8 +6,8 @@
     <div class="pb-4">Define how your resource's health should be checked.</div>
     <div class="flex flex-col gap-4">
         @if ($resource->custom_healthcheck_found)
-            <div class="dark:text-warning">A custom health check has been found and will be used until you enable this.
-            </div>
+        <div class="dark:text-warning">A custom health check has been found and will be used until you enable this.
+        </div>
         @endif
         <div class="w-32">
             <x-forms.checkbox instantSave id="resource.health_check_enabled" label="Enabled" />
@@ -19,6 +19,15 @@
             <x-forms.input type="number" id="resource.health_check_port"
                 helper="If no port is defined, the first exposed port will be used." placeholder="80" label="Port" />
             <x-forms.input id="resource.health_check_path" placeholder="/health" label="Path" required />
+        </div>
+        <div class="flex gap-2">
+            <x-forms.input id="resource.health_check_header_name" placeholder="x-monitoring-secret" label="HTTP Header Name" />
+            <x-forms.select id="resource.health_check_header_value_source" label="Value Source">
+                <option value="environment">Environment Variable</option>
+                <option value="custom">Custom Value</option>
+            </x-forms.select>
+            
+            <x-forms.input id="resource.health_check_header_value" placeholder="X_MONITORING_SECRET" label="Value" />
         </div>
         <div class="flex gap-2">
             <x-forms.input type="number" id="resource.health_check_return_code" placeholder="200" label="Return Code"
