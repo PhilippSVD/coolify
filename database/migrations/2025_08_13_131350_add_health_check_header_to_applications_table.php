@@ -25,6 +25,8 @@ return new class extends Migration
     {
         Schema::table('applications', function (Blueprint $table) {
             $table->dropColumn('health_check_header_name');
+            $table->dropColumn('health_check_header_value_source');
+            $table->dropColumn('health_check_header_value');
         });
     }
 };
