@@ -2046,15 +2046,39 @@ class ApplicationDeploymentJob implements ShouldBeEncrypted, ShouldQueue
         if ($this->application->settings->is_static || $this->application->build_pack === 'static') {
             $health_check_port = 80;
         }
+
+        $headerName = data_get($this->application, 'health_check_header_name');
+        $headerValue = data_get($this->application, 'health_check_header_value');
+        $headerValueSource = data_get($this->application, 'health_check_header_value_source');
+
+        if ($this->pull_request_id === 0) {
+            $envType = 'environment_variables';
+        } else {
+            $envType = 'environment_variables_preview';
+        }        
+        if ($headerValueSource === 'environment') {
+            $headerValue = $this->application->{$envType}->where('key', $headerValue)->first();
+        }
+        if (! empty($headerName) && ! empty($headerValue)) {
+            $safeName = str_replace("'", "'\\''", $headerName);
+            $safeValue = str_replace("'", "'\\''", $headerValue);
+            $header = $safeName.': '.$safeValue;
+
+            $curlHeaderOption = " -H '{$header}'";
+            $wgetHeaderOption = " --header='{$header}'";
+        } else {
+            $curlHeaderOption = '';
+            $wgetHeaderOption = '';
+        }
         if ($this->application->health_check_path) {
             $this->full_healthcheck_url = "{$this->application->health_check_method}: {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}{$this->application->health_check_path}";
             $generated_healthchecks_commands = [
-                "curl -s -X {$this->application->health_check_method} -f {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}{$this->application->health_check_path} > /dev/null || wget -q -O- {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}{$this->application->health_check_path} > /dev/null || exit 1",
+                "curl -s -X {$this->application->health_check_method}{$curlHeaderOption} -f {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}{$this->application->health_check_path} > /dev/null || wget -q{$wgetHeaderOption} -O- {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}{$this->application->health_check_path} > /dev/null || exit 1",
             ];
         } else {
             $this->full_healthcheck_url = "{$this->application->health_check_method}: {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}/";
             $generated_healthchecks_commands = [
-                "curl -s -X {$this->application->health_check_method} -f {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}/ > /dev/null || wget -q -O- {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}/ > /dev/null || exit 1",
+                "curl -s -X {$this->application->health_check_method}{$curlHeaderOption} -f {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}/ > /dev/null || wget -q{$wgetHeaderOption} -O- {$this->application->health_check_scheme}://{$this->application->health_check_host}:{$health_check_port}/ > /dev/null || exit 1",
             ];
         }
 
