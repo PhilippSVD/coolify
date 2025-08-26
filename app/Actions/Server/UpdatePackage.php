@@ -33,6 +33,10 @@ class UpdatePackage
                     $commandAll = 'apt update && apt upgrade -y';
                     $commandInstall = 'apt install -y '.$package;
                     break;
+                case 'apk':
+                    $commandAll = 'apk update && apk upgrade';
+                    $commandInstall = 'apk upgrade '.$package;
+                    break;
                 default:
                     return [
                         'error' => 'OS not supported',
